@@ -27,6 +27,15 @@ class ShapItem {
   static String describe(String label, String value, String direction) =>
       '$label ($value) $direction risiko.';
 
+  Map<String, dynamic> toJson() => {
+        'feature': feature,
+        'label': label,
+        'value': value,
+        'contribution': contribution,
+        'direction': direction,
+        'explanation': explanation,
+      };
+
   factory ShapItem.fromJson(Map<String, dynamic> json) {
     final label = json['label'] as String;
     final value = _formatValue(json['value']);
@@ -72,6 +81,21 @@ class PredictionResult {
     this.source = 'server',
   });
 
+  Map<String, dynamic> toJson() => {
+        'risk_score': riskScore,
+        'probability': probability,
+        'category': category,
+        'message': message,
+        'base_value': baseValue,
+        'shap_values': shapValues,
+        'shap_breakdown': shapBreakdown.map((e) => e.toJson()).toList(),
+        'recommendations': recommendations,
+        'model_version': modelVersion,
+        'model_hash': modelHash,
+        'data_source': dataSource,
+        'source': source,
+      };
+
   factory PredictionResult.fromJson(Map<String, dynamic> json) {
     final shapRaw = (json['shap_values'] as Map<String, dynamic>? ?? {});
     return PredictionResult(
@@ -90,7 +114,7 @@ class PredictionResult {
       modelVersion: (json['model_version'] as num?)?.toInt() ?? 0,
       modelHash: json['model_hash'] as String? ?? '',
       dataSource: json['data_source'] as String? ?? '',
-      source: 'server',
+      source: (json['source'] as String?) ?? 'server',
     );
   }
 }
@@ -109,6 +133,14 @@ class HistoryItem {
     required this.topFeature,
     required this.timestamp,
   });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'category': category,
+        'risk_score': riskScore,
+        'top_feature': topFeature,
+        'timestamp': timestamp.millisecondsSinceEpoch / 1000.0,
+      };
 
   factory HistoryItem.fromJson(Map<String, dynamic> json) => HistoryItem(
         id: json['id'] as String,
@@ -135,6 +167,14 @@ class AuthSession {
     required this.email,
     this.photoUrl,
   });
+
+  Map<String, dynamic> toJson() => {
+        'access_token': token,
+        'user_id': userId,
+        'name': name,
+        'email': email,
+        'photo_url': photoUrl,
+      };
 
   factory AuthSession.fromJson(Map<String, dynamic> json) => AuthSession(
         token: (json['access_token'] ?? json['token'] ?? '') as String,

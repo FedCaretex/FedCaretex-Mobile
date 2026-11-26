@@ -3,20 +3,25 @@
 /// --------------------------------------------------------------------
 /// Widget AppNavbar - Navigasi Bawah FedCaretex AI
 ///
-/// Terinspirasi dari Synexa CustomNavbar:
+/// Fitur:
 /// - Floating pill design dengan shadow
 /// - Tab aktif menampilkan gradient Indigo
 /// - HapticFeedback saat tap
 /// - Responsif dark/light theme
 /// - Animated container per tab
 /// - Label muncul hanya saat tab aktif (pill expanding)
+/// - Responsive width untuk berbagai ukuran layar
+/// - Proteksi terhadap negative width constraints
 ///
 /// Author: FedCaretex Dev Team
 /// ====================================================================
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../constants/app_colors.dart';
 
 class AppNavbar extends StatelessWidget {
@@ -31,7 +36,11 @@ class AppNavbar extends StatelessWidget {
     this.photoUrl,
   });
 
-  static const _items = [
+  // ================================================================
+  // NAVIGATION ITEMS
+  // ================================================================
+
+  static const List<_NavItem> _items = [
     _NavItem(
       icon: Icons.home_rounded,
       label: 'Home',
@@ -64,6 +73,10 @@ class AppNavbar extends StatelessWidget {
     ),
   ];
 
+  // ================================================================
+  // NAVBAR CONFIGURATION
+  // ================================================================
+
   static const double _height = 64;
   static const double _maxWidth = 380;
   static const double _innerPad = 6;
@@ -81,31 +94,73 @@ class AppNavbar extends StatelessWidget {
     letterSpacing: 0.2,
   );
 
+  // ================================================================
+  // CALCULATE ACTIVE TAB WIDTH
+  // ================================================================
+
   static double _activeWidth(int index, double total) {
+    if (total <= 0) return 0;
+
+    final safeIndex = index.clamp(0, _items.length - 1);
+
     final tp = TextPainter(
-      text: TextSpan(text: _items[index].label, style: _labelStyle),
+      text: TextSpan(
+        text: _items[safeIndex].label,
+        style: _labelStyle,
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
+
     final labelW = tp.width;
     tp.dispose();
 
-    final wanted = _iconSize + _labelGap + labelW + _pillPadX * 2 + 2;
-    final maxAllowed = total - (_items.length - 1) * _minInactive;
-    return wanted > maxAllowed ? maxAllowed : wanted;
+    final wanted = _iconSize + _labelGap + labelW + (_pillPadX * 2) + 2;
+
+    // Minimum width untuk setiap tab nonaktif.
+    final minInactive = math.min(
+      _minInactive,
+      total / _items.length,
+    );
+
+    // Maksimum lebar tab aktif.
+    // Tidak boleh menghasilkan nilai negatif.
+    final maxAllowed = (total - (_items.length - 1) * minInactive)
+        .clamp(0.0, total)
+        .toDouble();
+
+    return wanted.clamp(0.0, maxAllowed).toDouble();
   }
+
+  // ================================================================
+  // MAIN BUILD
+  // ================================================================
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
     final bottomPad = MediaQuery.of(context).padding.bottom;
+
+    final screenWidth = MediaQuery.sizeOf(context).width;
+
+    // Navbar mengikuti ukuran layar dengan batas maksimum 380.
+    final navbarWidth = math.min(
+      _maxWidth,
+      math.max(0.0, screenWidth - 40),
+    );
+
+    // Proteksi currentIndex agar tidak keluar dari daftar menu.
+    final safeIndex = currentIndex.clamp(0, _items.length - 1).toInt();
 
     return Center(
       heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: _maxWidth),
+      child: SizedBox(
+        width: navbarWidth,
         child: Container(
           height: _height,
-          margin: EdgeInsets.fromLTRB(20, 0, 20, bottomPad + 12),
+          margin: EdgeInsets.only(
+            bottom: bottomPad + 12,
+          ),
           decoration: BoxDecoration(
             color: isDark
                 ? const Color(0xFF1A1D2E).withValues(alpha: 0.97)
@@ -113,36 +168,63 @@ class AppNavbar extends StatelessWidget {
             borderRadius: BorderRadius.circular(32),
             boxShadow: [
               BoxShadow(
-                color: (currentIndex >= 0 && currentIndex < _items.length)
-                    ? _items[currentIndex]
-                        .shadowColor
-                        .withValues(alpha: isDark ? 0.22 : 0.10)
-                    : Colors.black.withValues(alpha: 0.06),
+                color: _items[safeIndex].shadowColor.withValues(
+                      alpha: isDark ? 0.22 : 0.10,
+                    ),
                 blurRadius: 20,
                 offset: const Offset(0, 6),
               ),
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+                color: Colors.black.withValues(
+                  alpha: isDark ? 0.3 : 0.05,
+                ),
                 blurRadius: 10,
                 offset: const Offset(0, 2),
               ),
             ],
           ),
+
+          // ========================================================
+          // CLIP NAVBAR
+          // ========================================================
+
           child: ClipRRect(
             borderRadius: BorderRadius.circular(32),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final total = constraints.maxWidth - _innerPad * 2;
-                final activeW = _activeWidth(currentIndex, total);
-                final inactiveW = (total - activeW) / (_items.length - 1);
+                // Lebar area bagian dalam navbar.
+                // Clamp mencegah nilai negatif.
+                final total = (constraints.maxWidth - (_innerPad * 2))
+                    .clamp(
+                      0.0,
+                      constraints.maxWidth,
+                    )
+                    .toDouble();
+
+                final activeW = _activeWidth(
+                  safeIndex,
+                  total,
+                );
+
+                // Hitung lebar tab nonaktif.
+                // Selalu minimal 0.
+                final inactiveW = math
+                    .max(
+                      0.0,
+                      (total - activeW) / (_items.length - 1),
+                    )
+                    .toDouble();
 
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: _innerPad),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _innerPad,
+                  ),
                   child: Row(
                     children: List.generate(
                       _items.length,
                       (i) {
-                        final active = currentIndex == i;
+                        final active = safeIndex == i;
+
                         return AnimatedContainer(
                           duration: _dur,
                           curve: _curve,
@@ -172,6 +254,10 @@ class AppNavbar extends StatelessWidget {
   }
 }
 
+// ====================================================================
+// NAVIGATION BUTTON
+// ====================================================================
+
 class _NavButton extends StatelessWidget {
   final _NavItem item;
   final bool active;
@@ -191,6 +277,7 @@ class _NavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final inactiveColor =
         isDark ? AppColors.navbarIconInactive : const Color(0xFF8E95A9);
+
     final hasPhoto = photoUrl != null && photoUrl!.isNotEmpty;
 
     return Semantics(
@@ -200,19 +287,32 @@ class _NavButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: TweenAnimationBuilder(
-          tween: Tween<double>(end: active ? 1.0 : 0.0),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(
+            end: active ? 1.0 : 0.0,
+          ),
           duration: AppNavbar._dur,
           curve: AppNavbar._curve,
           builder: (context, t, _) {
-            final iconColor = Color.lerp(inactiveColor, Colors.white, t)!;
+            final iconColor = Color.lerp(
+              inactiveColor,
+              Colors.white,
+              t,
+            )!;
+
             return Stack(
               alignment: Alignment.center,
               children: [
+                // ------------------------------------------------
+                // ACTIVE GRADIENT BACKGROUND
+                // ------------------------------------------------
+
                 Positioned.fill(
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 8,
+                      horizontal: 2,
+                    ),
                     child: Opacity(
                       opacity: t,
                       child: DecoratedBox(
@@ -221,8 +321,9 @@ class _NavButton extends StatelessWidget {
                           borderRadius: BorderRadius.circular(22),
                           boxShadow: [
                             BoxShadow(
-                              color: item.shadowColor
-                                  .withValues(alpha: isDark ? 0.45 : 0.35),
+                              color: item.shadowColor.withValues(
+                                alpha: isDark ? 0.45 : 0.35,
+                              ),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
@@ -232,15 +333,28 @@ class _NavButton extends StatelessWidget {
                     ),
                   ),
                 ),
+
+                // ------------------------------------------------
+                // ICON AND LABEL
+                // ------------------------------------------------
+
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       hasPhoto
-                          ? _Avatar(url: photoUrl!, fallbackColor: iconColor)
-                          : Icon(item.icon,
-                              size: AppNavbar._iconSize, color: iconColor),
+                          ? _Avatar(
+                              url: photoUrl!,
+                              fallbackColor: iconColor,
+                            )
+                          : Icon(
+                              item.icon,
+                              size: AppNavbar._iconSize,
+                              color: iconColor,
+                            ),
+
+                      // Animated label.
                       ClipRect(
                         child: Align(
                           alignment: Alignment.centerLeft,
@@ -249,13 +363,15 @@ class _NavButton extends StatelessWidget {
                             opacity: t * t,
                             child: Padding(
                               padding: const EdgeInsets.only(
-                                  left: AppNavbar._labelGap),
+                                left: AppNavbar._labelGap,
+                              ),
                               child: Text(
                                 item.label,
                                 maxLines: 1,
                                 softWrap: false,
-                                style: AppNavbar._labelStyle
-                                    .copyWith(color: Colors.white),
+                                style: AppNavbar._labelStyle.copyWith(
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
@@ -273,10 +389,18 @@ class _NavButton extends StatelessWidget {
   }
 }
 
+// ====================================================================
+// PROFILE AVATAR
+// ====================================================================
+
 class _Avatar extends StatelessWidget {
   final String url;
   final Color fallbackColor;
-  const _Avatar({required this.url, required this.fallbackColor});
+
+  const _Avatar({
+    required this.url,
+    required this.fallbackColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -287,16 +411,22 @@ class _Avatar extends StatelessWidget {
         child: Image.network(
           url,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Icon(
-            Icons.person_rounded,
-            size: 20,
-            color: fallbackColor,
-          ),
+          errorBuilder: (_, __, ___) {
+            return Icon(
+              Icons.person_rounded,
+              size: 20,
+              color: fallbackColor,
+            );
+          },
         ),
       ),
     );
   }
 }
+
+// ====================================================================
+// NAVIGATION ITEM MODEL
+// ====================================================================
 
 class _NavItem {
   final IconData icon;

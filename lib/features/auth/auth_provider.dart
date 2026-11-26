@@ -32,7 +32,7 @@ class AuthNotifier extends StateNotifier<AuthSession?> {
       'email': email,
       'password': password,
     });
-    await _persist(AuthSession.fromJson(json as Map<String, dynamic>));
+    await _persist(AuthSession.fromJson(json));
   }
 
   Future<void> enterGuest() async {
@@ -40,7 +40,7 @@ class AuthNotifier extends StateNotifier<AuthSession?> {
       const AuthSession(
         token: 'local-demo',
         userId: 'demo-user',
-        name: 'Rownok',
+        name: 'Tamu (Guest)',
         email: 'demo@fedcaretex.ai',
       ),
     );
@@ -52,7 +52,7 @@ class AuthNotifier extends StateNotifier<AuthSession?> {
       'email': email,
       'password': password,
     });
-    await _persist(AuthSession.fromJson(json as Map<String, dynamic>));
+    await _persist(AuthSession.fromJson(json));
   }
 
   Future<void> _persist(AuthSession session) async {

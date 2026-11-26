@@ -62,8 +62,8 @@ void main() {
 
     test('round trip FLM1', () {
       final w = _testParams();
-      final back =
-          CanonicalSerialize.fromCanonicalBytes(CanonicalSerialize.toCanonicalBytes(w));
+      final back = CanonicalSerialize.fromCanonicalBytes(
+          CanonicalSerialize.toCanonicalBytes(w));
       expect(back, equals(w));
     });
   });
@@ -95,9 +95,21 @@ void main() {
         bloodGlucose: 20,
       ));
       const expected = [
-        1.0, 0.0, 1.0, 0.0, 1.0, 0.0,
-        0.0, 0.0, 1.0,
-        1.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
       ];
       for (var i = 0; i < expected.length; i++) {
         expect(x[i], closeTo(expected[i], 1e-6), reason: 'kolom $i');
@@ -112,7 +124,8 @@ void main() {
 
     test('probabilitas sama dengan Python', () {
       final x = ClinicalData.encode(_sample);
-      expect(MLPModel.predictProbaSingle(w, x), closeTo(0.4889239966869354, 1e-5));
+      expect(
+          MLPModel.predictProbaSingle(w, x), closeTo(0.4889239966869354, 1e-5));
       expect(MLPModel.predictProbaSingle(w, baseline),
           closeTo(0.630734920501709, 1e-5));
     });
@@ -132,7 +145,8 @@ void main() {
         0.007939419008436659, // blood_glucose_level
       ];
       for (var i = 0; i < expected.length; i++) {
-        expect(phi[i], closeTo(expected[i], 1e-5), reason: ClinicalData.rawFeatures[i]);
+        expect(phi[i], closeTo(expected[i], 1e-5),
+            reason: ClinicalData.rawFeatures[i]);
       }
       final p = MLPModel.predictProbaSingle(w, x);
       final pb = MLPModel.predictProbaSingle(w, baseline);
@@ -142,7 +156,8 @@ void main() {
 
   group('DP', () {
     test('clip L2 membatasi norma ke C', () {
-      final d = Float32List.fromList([for (var i = 0; i < 1057; i++) (i % 7) - 3.0]);
+      final d =
+          Float32List.fromList([for (var i = 0; i < 1057; i++) (i % 7) - 3.0]);
       final c = DP.clipL2(d, 1.0);
       var n = 0.0;
       for (final v in c) {

@@ -29,6 +29,9 @@ class SearchItem {
 }
 
 class GlobalSearchSheet extends ConsumerStatefulWidget {
+  /// Daftar item pencarian global untuk diakses dari berbagai komponen pencarian
+  static List<SearchItem> get allItems => _GlobalSearchSheetState._allItems;
+
   const GlobalSearchSheet({super.key});
 
   static Future<void> show(BuildContext context) {

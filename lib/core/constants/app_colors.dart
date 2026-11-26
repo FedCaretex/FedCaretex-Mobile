@@ -86,6 +86,24 @@ class AppColors {
     end: Alignment.bottomRight,
   );
 
+  static const LinearGradient peachGradient = LinearGradient(
+    colors: [Color(0xFFFB923C), Color(0xFFF97316)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient coralGradient = LinearGradient(
+    colors: [Color(0xFFFB7185), Color(0xFFE11D48)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient pinkGradient = LinearGradient(
+    colors: [Color(0xFFF472B6), Color(0xFFDB2777)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
   static const LinearGradient skyGradient = LinearGradient(
     colors: [Color(0xFF60A5FA), Color(0xFF6366F1)],
     begin: Alignment.topLeft,

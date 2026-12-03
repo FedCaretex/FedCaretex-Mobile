@@ -1,44 +1,36 @@
-/// ====================================================================
-/// File: main_screen.dart
-/// --------------------------------------------------------------------
-/// MainScreen - Hub navigasi utama FedCaretex AI
-///
-/// Sinkronisasi mulus PageController dengan StateNotifier Riverpod,
-/// didukung persistensi sesi SharedPreferences dan animasi transisi.
-/// ====================================================================
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'dashboard/dashboard_screen.dart';
-import 'medication/medication_screen.dart';
-import 'progress/progress_screen.dart';
-import 'prediction/prediction_screen.dart';
-import 'fl_sync/fl_sync_screen.dart';
 import '../core/widgets/app_navbar.dart';
+import 'dashboard/dashboard_screen.dart';
+import 'prediction/prediction_screen.dart';
+import 'profile/profile_screen.dart';
+import 'wearables/wearables_screen.dart';
 
-// ── Provider ────────────────────────────────────────────────
+/// Provider indeks tab aktif pada Floating Obsidian Dock (4 tab utama):
+/// 0: Beranda | 1: Cek | 2: Alat | 3: Profil
 class NavNotifier extends StateNotifier<int> {
   NavNotifier() : super(0) {
     _restoreTab();
   }
 
-  static const _kPrefNavTab = 'fedcaretex_active_tab_v1';
+  static const _kPrefNavTab = 'fedcaretex_active_tab_v2';
 
   Future<void> _restoreTab() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedTab = prefs.getInt(_kPrefNavTab);
-      if (savedTab != null && savedTab >= 0 && savedTab <= 4) {
+      if (savedTab != null && savedTab >= 0 && savedTab <= 3) {
         state = savedTab;
       }
     } catch (_) {}
   }
 
   void setIndex(int i) {
-    state = i;
-    _saveTab(i);
+    final clamped = i.clamp(0, 3);
+    state = clamped;
+    _saveTab(clamped);
   }
 
   Future<void> _saveTab(int i) async {
@@ -53,7 +45,6 @@ final bottomNavIndexProvider = StateNotifierProvider<NavNotifier, int>(
   (ref) => NavNotifier(),
 );
 
-// ── MainScreen ──────────────────────────────────────────────
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
@@ -66,16 +57,15 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
   static const _screens = [
     DashboardScreen(),
-    ProgressScreen(),
-    MedicationScreen(),
-    FlSyncScreen(),
     PredictionScreen(),
+    WearablesScreen(),
+    ProfileScreen(),
   ];
 
   @override
   void initState() {
     super.initState();
-    final initial = ref.read(bottomNavIndexProvider);
+    final initial = ref.read(bottomNavIndexProvider).clamp(0, 3);
     _pageController = PageController(initialPage: initial);
   }
 
@@ -91,25 +81,22 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (current == targetIndex) return;
 
     final distance = (targetIndex - current).abs();
-    final duration = Duration(milliseconds: 320 + (distance * 60));
-
     _pageController.animateToPage(
       targetIndex,
-      duration: duration,
-      curve: Curves.easeInOutCubic,
+      duration: Duration(milliseconds: 280 + (distance * 50)),
+      curve: Curves.easeOutCubic,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    // Dengarkan perubahan index dari mana pun (navbar bawah atau tombol-tombol di dalam halaman)
     ref.listen<int>(bottomNavIndexProvider, (previous, next) {
       if (previous != next) {
         _animateTo(next, previous);
       }
     });
 
-    final currentIndex = ref.watch(bottomNavIndexProvider);
+    final currentIndex = ref.watch(bottomNavIndexProvider).clamp(0, 3);
 
     return Scaffold(
       extendBody: true,

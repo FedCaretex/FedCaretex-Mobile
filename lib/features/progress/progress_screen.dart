@@ -1,130 +1,192 @@
-/// ====================================================================
-/// File: progress_screen.dart
-/// --------------------------------------------------------------------
-/// Layar Perkembangan Pasien & Grafik Kesehatan Terintegrasi
-/// Modular, bersih, dan memuat subkomponen yang terisolasi.
-/// ====================================================================
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import '../../core/constants/app_colors.dart';
-import '../../shared/widgets/fade_in.dart';
-import '../medication/medication_screen.dart';
+import '../../core/widgets/ui_kit/ui_kit.dart';
 import '../prediction/services/prediction_provider.dart';
-import 'components/progress_bmi_card.dart';
-import 'components/progress_chart_card.dart';
-import 'components/progress_pill_chip.dart';
-import 'components/progress_timeline.dart';
 
+/// Layar Riwayat & Perkembangan Skrining (FedCaretex v5 — Pastel Glass × Obsidian).
 class ProgressScreen extends ConsumerWidget {
   const ProgressScreen({super.key});
+
+  String _formatDate(DateTime dt) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    ];
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '${dt.day} ${months[dt.month - 1]} • $hh:$mm';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final predState = ref.watch(predictionProvider);
-    final meds = ref.watch(medicationProvider);
-    final lastInput = predState.lastInput;
-    final lastResult = predState.result;
+    final history = predState.allHistory;
+    final lastGlucose = predState.lastInput?.bloodGlucose.toInt() ?? 100;
+    final trend = [92, 96, 101, 98, 95, 104, lastGlucose];
 
-    final lastGlucose = lastInput?.bloodGlucose.toInt() ?? 100;
-    final glucoseData = [88, 92, 95, 102, 94, 98, lastGlucose];
-    final bmiVal = lastInput?.bmi ?? 23.4;
-
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+    return PastelMeshScaffold(
       body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
+        child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 20),
-              FadeInUp(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Perkembangan',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.quicksand(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimaryLight,
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          children: [
+            Row(
+              children: [
+                if (Navigator.of(context).canPop()) ...[
+                  AppCircleIconButton(
+                    icon: AppIcons.arrowLeft,
+                    size: 40,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Riwayat', style: AppTypography.pageTitleLight()),
+                      Text(
+                        '& Perkembangan',
+                        style: AppTypography.pageTitleBoldItalic(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // ── Grafik Tren Gula Darah 7 Hari ────────────────
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Tren Gula Darah 7 Hari',
+                          style: AppTypography.sectionTitle(),
                         ),
                       ),
+                      Text(
+                        '$lastGlucose mg/dL',
+                        style: AppTypography.cardTitle(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 96,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: List.generate(trend.length, (i) {
+                        final v = trend[i];
+                        final ratio = ((v - 70) / 110).clamp(0.2, 1.0);
+                        final isLast = i == trend.length - 1;
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '$v',
+                                  style: AppTypography.microBadge(
+                                    color: isLast
+                                        ? AppColors.obsidian
+                                        : AppColors.textMuted,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Flexible(
+                                  child: FractionallySizedBox(
+                                    heightFactor: ratio,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color:
+                                            isLast ? AppColors.obsidian : null,
+                                        gradient: isLast
+                                            ? null
+                                            : AppColors.iridescentGradient,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
                     ),
-                    const SizedBox(width: 8),
-                    const ProgressPillChip(label: 'Minggu Ini', active: true),
-                    const SizedBox(width: 8),
-                    const ProgressPillChip(label: 'Bulan', active: false),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 6),
-              FadeInUp(
-                delay: const Duration(milliseconds: 80),
+            ),
+            const SizedBox(height: 18),
+
+            // ── Daftar Riwayat Skrining ──────────────────────
+            Text('Catatan Cek Kondisi', style: AppTypography.sectionTitle()),
+            const SizedBox(height: 10),
+            if (history.isEmpty)
+              GlassCard(
                 child: Text(
-                  'Pantau kondisi tubuh & risiko pradiabetes Anda',
-                  style: GoogleFonts.quicksand(
-                    fontSize: 13,
-                    color: AppColors.textSecondaryLight,
+                  'Belum ada riwayat cek kondisi. Hasil cek pertama Anda akan tersimpan rapi di sini.',
+                  style: AppTypography.body(),
+                ),
+              )
+            else
+              ...history.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GlassCard(
+                    padding: const EdgeInsets.all(14),
+                    borderRadius: 20,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: const BoxDecoration(
+                            color: AppColors.obsidian,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              item.riskScore.toStringAsFixed(0),
+                              style: AppTypography.cardTitle(
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Faktor utama: ${item.topFeature}',
+                                style: AppTypography.cardTitle(),
+                              ),
+                              Text(
+                                _formatDate(item.timestamp),
+                                style: AppTypography.label(
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        AppStatusBadge.risk(item.category),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-
-              FadeInUp(
-                delay: const Duration(milliseconds: 140),
-                child: ProgressChartCard(
-                  title: 'Glukosa Darah',
-                  subtitle: lastInput != null ? 'Data terkini: $lastGlucose mg/dL' : 'mg/dL, 7 hari terakhir',
-                  color: AppColors.cardMint,
-                  icon: Icons.water_drop_rounded,
-                  iconColor: AppColors.success,
-                  chartData: glucoseData,
-                  unit: 'mg/dL',
-                ),
-              ),
-              const SizedBox(height: 16),
-              FadeInUp(
-                delay: const Duration(milliseconds: 200),
-                child: ProgressChartCard(
-                  title: 'Detak Jantung & Vaskular',
-                  subtitle: lastInput?.heartDisease == 1
-                      ? 'Perlu pemantauan kardiovaskular berkala'
-                      : 'Kondisi ritme stabil (bpm)',
-                  color: AppColors.cardPink,
-                  icon: Icons.favorite_rounded,
-                  iconColor: AppColors.error,
-                  chartData: const [72, 68, 75, 80, 70, 74, 72],
-                  unit: 'bpm',
-                ),
-              ),
-              const SizedBox(height: 16),
-              FadeInUp(
-                delay: const Duration(milliseconds: 260),
-                child: ProgressBmiCard(bmi: bmiVal),
-              ),
-              const SizedBox(height: 20),
-
-              Text(
-                'Riwayat Aktivitas & Catatan',
-                style: GoogleFonts.quicksand(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
-                ),
-              ),
-              const SizedBox(height: 14),
-              ProgressTimeline(lastResult: lastResult, meds: meds),
-              const SizedBox(height: 140),
-            ],
-          ),
+          ],
         ),
       ),
     );

@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'features/main_screen.dart';
+
+import 'core/constants/app_colors.dart';
 import 'features/auth/auth_provider.dart';
 import 'features/auth/login_screen.dart';
-import 'core/constants/app_colors.dart';
+import 'features/main_screen.dart';
 
 void main() {
-  runApp(
-    const ProviderScope(
-      child: FedCaretexApp(),
-    ),
-  );
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ProviderScope(child: FedCaretexApp()));
 }
 
 class FedCaretexApp extends ConsumerWidget {
@@ -24,40 +22,29 @@ class FedCaretexApp extends ConsumerWidget {
     return MaterialApp(
       title: 'FedCaretex AI',
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.light,
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: AppColors.backgroundLight,
+        scaffoldBackgroundColor: AppColors.canvas,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          surface: AppColors.backgroundLight,
+          seedColor: AppColors.obsidian,
+          primary: AppColors.obsidian,
+          surface: AppColors.canvas,
         ),
-        textTheme: GoogleFonts.quicksandTextTheme(
-          Theme.of(context).textTheme,
-        ).apply(
-          bodyColor: AppColors.textPrimaryLight,
-          displayColor: AppColors.textPrimaryLight,
-        ),
-        appBarTheme: const AppBarTheme(
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          foregroundColor: AppColors.textPrimaryLight,
+        textTheme: GoogleFonts.interTextTheme(),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: AppColors.obsidian,
+          contentTextStyle: GoogleFonts.inter(
+            color: Colors.white,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
-      home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 450),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, animation) {
-          return FadeTransition(
-            opacity: animation,
-            child: child,
-          );
-        },
-        child: session == null
-            ? const LoginScreen(key: ValueKey('login'))
-            : const MainScreen(key: ValueKey('home')),
-      ),
+      home: session == null ? const LoginScreen() : const MainScreen(),
     );
   }
 }

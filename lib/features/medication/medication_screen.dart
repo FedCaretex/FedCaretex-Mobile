@@ -1,21 +1,11 @@
-/// ====================================================================
-/// File: medication_screen.dart
-/// --------------------------------------------------------------------
-/// Layar Jadwal & Pengingat Obat Terintegrasi
-/// Modular, bersih, dan memuat subkomponen yang terisolasi.
-/// ====================================================================
-
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/constants/app_colors.dart';
+import '../../core/widgets/ui_kit/ui_kit.dart';
 import 'components/add_med_sheet.dart';
-import 'components/med_card.dart';
 
-// ── Model ─────────────────────────────────────────────────────
 class MedItem {
   final String id, name, dose, time;
   final bool isTaken;
@@ -53,7 +43,6 @@ class MedItem {
       );
 }
 
-// ── Provider ──────────────────────────────────────────────────
 class MedNotifier extends StateNotifier<List<MedItem>> {
   MedNotifier() : super(const []) {
     _restore();
@@ -62,10 +51,32 @@ class MedNotifier extends StateNotifier<List<MedItem>> {
   static const _kPrefMeds = 'fedcaretex_meds_list_v1';
 
   static const _defaultMeds = [
-    MedItem(id: '1', name: 'Metformin', dose: '500 mg (1 tab sesudah makan)', time: '08:00', isTaken: true),
-    MedItem(id: '2', name: 'Glipizide', dose: '5 mg (sebelum makan siang)', time: '12:00'),
-    MedItem(id: '3', name: 'Atorvastatin', dose: '10 mg (sebelum tidur)', time: '21:00'),
-    MedItem(id: '4', name: 'Vitamin D3', dose: '1000 IU (sesudah sarapan)', time: '08:00', isTaken: true),
+    MedItem(
+      id: '1',
+      name: 'Metformin',
+      dose: '500 mg (Sesudah makan)',
+      time: '08:00',
+      isTaken: true,
+    ),
+    MedItem(
+      id: '2',
+      name: 'Glipizide',
+      dose: '5 mg (Sebelum makan)',
+      time: '12:00',
+    ),
+    MedItem(
+      id: '3',
+      name: 'Atorvastatin',
+      dose: '10 mg (Sebelum tidur)',
+      time: '21:00',
+    ),
+    MedItem(
+      id: '4',
+      name: 'Vitamin D3',
+      dose: '1000 IU (Sesudah makan)',
+      time: '08:00',
+      isTaken: true,
+    ),
   ];
 
   Future<void> _restore() async {
@@ -73,7 +84,9 @@ class MedNotifier extends StateNotifier<List<MedItem>> {
       final prefs = await SharedPreferences.getInstance();
       final list = prefs.getStringList(_kPrefMeds);
       if (list != null && list.isNotEmpty) {
-        state = list.map((s) => MedItem.fromJson(jsonDecode(s) as Map<String, dynamic>)).toList();
+        state = list
+            .map((s) => MedItem.fromJson(jsonDecode(s) as Map<String, dynamic>))
+            .toList();
       } else {
         state = _defaultMeds;
         _save();
@@ -98,13 +111,16 @@ class MedNotifier extends StateNotifier<List<MedItem>> {
     _save();
   }
 
-  void addMed({required String name, required String dose, required String time}) {
+  void addMed({
+    required String name,
+    required String dose,
+    required String time,
+  }) {
     final newItem = MedItem(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: name,
       dose: dose,
       time: time,
-      isTaken: false,
     );
     state = [...state, newItem];
     _save();
@@ -120,7 +136,7 @@ final medicationProvider = StateNotifierProvider<MedNotifier, List<MedItem>>(
   (ref) => MedNotifier(),
 );
 
-// ── Screen ────────────────────────────────────────────────────
+/// Layar Jadwal & Pengingat Obat (FedCaretex v5 — Pastel Glass × Obsidian).
 class MedicationScreen extends ConsumerStatefulWidget {
   const MedicationScreen({super.key});
 
@@ -144,169 +160,232 @@ class _MedicationScreenState extends ConsumerState<MedicationScreen> {
   Widget build(BuildContext context) {
     final meds = ref.watch(medicationProvider);
     final taken = meds.where((m) => m.isTaken).length;
+    final canPop = Navigator.of(context).canPop();
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 90),
-        child: FloatingActionButton.extended(
-          onPressed: () => AddMedSheet.show(context, ref),
-          elevation: 2,
-          backgroundColor: AppColors.primary,
-          icon: const Icon(Icons.add_rounded, color: Colors.white),
-          label: Text(
-            'Tambah Obat',
-            style: GoogleFonts.quicksand(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-        ),
-      ),
+    return PastelMeshScaffold(
       body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Jadwal Obat',
-                    style: GoogleFonts.quicksand(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
-                    ),
+            // ── Header ──────────────────────────────────────
+            Row(
+              children: [
+                if (canPop) ...[
+                  AppCircleIconButton(
+                    icon: AppIcons.arrowLeft,
+                    size: 40,
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
-                  const SizedBox(height: 4),
-                  Row(
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Text('Jadwal', style: AppTypography.pageTitleLight()),
                       Text(
-                        meds.isEmpty
-                            ? 'Belum ada obat terjadwal'
-                            : '$taken/${meds.length} obat diminum',
-                        style: GoogleFonts.quicksand(fontSize: 13, color: AppColors.textSecondaryLight),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: meds.isEmpty ? 0 : taken / meds.length,
-                            backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
-                            minHeight: 6,
-                          ),
-                        ),
+                        'Minum Obat',
+                        style: AppTypography.pageTitleBoldItalic(),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    height: 76,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: 7,
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
-                      itemBuilder: (_, i) {
-                        final isSelected = i == _selectedDayIndex;
-                        return GestureDetector(
-                          onTap: () => setState(() => _selectedDayIndex = i),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            curve: Curves.easeOutCubic,
-                            width: 52,
-                            decoration: BoxDecoration(
-                              gradient: isSelected ? AppColors.primaryGradient : null,
-                              color: isSelected ? null : Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color: AppColors.primary.withValues(alpha: 0.3),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 4),
-                                      )
-                                    ]
-                                  : [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.04),
-                                        blurRadius: 6,
-                                      )
-                                    ],
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  _days[i],
-                                  style: GoogleFonts.quicksand(
-                                    fontSize: 11,
-                                    color: isSelected
-                                        ? Colors.white.withValues(alpha: 0.8)
-                                        : AppColors.textSecondaryLight,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${_dates[i]}',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: isSelected ? Colors.white : AppColors.textPrimaryLight,
-                                  ),
-                                ),
-                              ],
+                ),
+                AppCircleIconButton(
+                  icon: AppIcons.add,
+                  dark: true,
+                  tooltip: 'Tambah obat',
+                  onPressed: () => AddMedSheet.show(context, ref),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // ── Strip Kalender Mingguan ─────────────────────
+            SizedBox(
+              height: 68,
+              child: Row(
+                children: List.generate(7, (i) {
+                  final active = i == _selectedDayIndex;
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: i == 6 ? 0 : 6),
+                      child: AppTapScale(
+                        onTap: () => setState(() => _selectedDayIndex = i),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? AppColors.obsidian
+                                : AppColors.glassWhite,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: active
+                                  ? AppColors.obsidian
+                                  : AppColors.borderSubtle,
                             ),
                           ),
-                        );
-                      },
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                _days[i],
+                                style: AppTypography.microBadge(
+                                  color: active
+                                      ? AppColors.textOnDarkMuted
+                                      : AppColors.textMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${_dates[i]}',
+                                style: AppTypography.cardTitle(
+                                  color: active
+                                      ? Colors.white
+                                      : AppColors.obsidian,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
+                  );
+                }),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // ── Ringkasan Kepatuhan Hari Ini ────────────────
+            ObsidianHeroCard(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kepatuhan Hari Ini',
+                          style: AppTypography.label(
+                            color: AppColors.textOnDarkMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '$taken dari ${meds.length} obat diminum',
+                          style: AppTypography.kpiMedium(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppStatusBadge.done(
+                    label: meds.isEmpty
+                        ? '0%'
+                        : '${((taken / meds.length) * 100).round()}%',
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
-            Expanded(
-              child: meds.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.medication_outlined, size: 56, color: Colors.grey.shade400),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Belum Ada Jadwal Obat',
-                            style: GoogleFonts.quicksand(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimaryLight,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Ketuk tombol "+ Tambah Obat" di bawah untuk mencatat.',
-                            style: GoogleFonts.quicksand(fontSize: 12.5, color: AppColors.textSecondaryLight),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 140),
-                      itemCount: meds.length,
-                      itemBuilder: (_, i) {
-                        final med = meds[i];
-                        return MedCard(
-                          key: ValueKey('${med.id}_${med.isTaken}'),
-                          med: med,
-                          onToggle: () => ref.read(medicationProvider.notifier).toggle(med.id),
-                          onDelete: () => ref.read(medicationProvider.notifier).removeMed(med.id),
-                        );
-                      },
+
+            // ── Daftar Obat ─────────────────────────────────
+            if (meds.isEmpty)
+              GlassCard(
+                child: Column(
+                  children: [
+                    Text(
+                      'Belum ada jadwal obat tersimpan.',
+                      style: AppTypography.cardTitle(),
                     ),
+                    const SizedBox(height: 12),
+                    AppPrimaryButton(
+                      label: 'Tambah Obat Pertama',
+                      leadingIcon: AppIcons.add,
+                      height: 46,
+                      onPressed: () => AddMedSheet.show(context, ref),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...meds.map(
+                (med) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GlassCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    borderRadius: 20,
+                    onTap: () =>
+                        ref.read(medicationProvider.notifier).toggle(med.id),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: med.isTaken
+                                ? AppColors.obsidian
+                                : AppColors.canvas,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.borderSubtle),
+                          ),
+                          child: Icon(
+                            med.isTaken ? AppIcons.check : AppIcons.pill,
+                            size: 18,
+                            color: med.isTaken
+                                ? Colors.white
+                                : AppColors.obsidian,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                med.name,
+                                style: AppTypography.cardTitle().copyWith(
+                                  decoration: med.isTaken
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                  color: med.isTaken
+                                      ? AppColors.textMuted
+                                      : AppColors.obsidian,
+                                ),
+                              ),
+                              Text(
+                                '${med.time} • ${med.dose}',
+                                style: AppTypography.label(
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Hapus jadwal',
+                          icon: const Icon(
+                            AppIcons.trash,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
+                          onPressed: () => ref
+                              .read(medicationProvider.notifier)
+                              .removeMed(med.id),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+            AppPrimaryButton(
+              label: 'Tambah Jadwal Obat',
+              leadingIcon: AppIcons.add,
+              onPressed: () => AddMedSheet.show(context, ref),
             ),
           ],
         ),

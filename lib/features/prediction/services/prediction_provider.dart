@@ -192,6 +192,60 @@ class PredictionNotifier extends StateNotifier<PredictionState> {
       state = state.copyWith(history: items);
     } catch (_) {}
   }
+
+  /// Simulasi "Bagaimana Jika" (What-If) untuk fitur klinis terpilih.
+  /// Menggunakan endpoint `POST /predict/what-if` saat mode server, atau
+  /// langsung menghitung di perangkat melalui `OnDevicePredictor` saat mode privat.
+  Future<WhatIfResult?> simulateWhatIf({
+    required ClinicalInput baseline,
+    double? bmi,
+    double? hba1c,
+    double? bloodGlucose,
+  }) async {
+    final simulatedInput = ClinicalInput(
+      gender: baseline.gender,
+      age: baseline.age,
+      hypertension: baseline.hypertension,
+      heartDisease: baseline.heartDisease,
+      smokingHistory: baseline.smokingHistory,
+      bmi: bmi ?? baseline.bmi,
+      hba1c: hba1c ?? baseline.hba1c,
+      bloodGlucose: bloodGlucose ?? baseline.bloodGlucose,
+    );
+
+    if (!state.onDevice) {
+      try {
+        final overrides = <String, dynamic>{
+          if (bmi != null) 'bmi': bmi,
+          if (hba1c != null) 'HbA1c_level': hba1c,
+          if (bloodGlucose != null) 'blood_glucose_level': bloodGlucose,
+        };
+        final json = await apiClient.post('/predict/what-if', body: {
+          'baseline': baseline.toJson(),
+          'overrides': overrides,
+        });
+        return WhatIfResult.fromJson(json);
+      } catch (_) {
+        // Fallback otomatis ke perhitungan on-device agar simulasi tetap responsif.
+      }
+    }
+
+    try {
+      final gm = await ref.read(flSyncServiceProvider).fetchVerifiedModel();
+      final baseRes = state.result ?? OnDevicePredictor.predict(gm, baseline);
+      final simRes = OnDevicePredictor.predict(gm, simulatedInput);
+      return WhatIfResult(
+        baselineScore: baseRes.riskScore,
+        baselineCategory: baseRes.category,
+        simulatedScore: simRes.riskScore,
+        simulatedCategory: simRes.category,
+        deltaScore: simRes.riskScore - baseRes.riskScore,
+        source: 'device',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 final predictionProvider =

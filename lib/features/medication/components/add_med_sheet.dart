@@ -1,192 +1,167 @@
-/// ====================================================================
-/// File: add_med_sheet.dart
-/// --------------------------------------------------------------------
-/// Modal Bottom Sheet Formulir Penambahan Obat Baru
-/// ====================================================================
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../core/constants/app_colors.dart';
+
+import '../../../core/widgets/ui_kit/ui_kit.dart';
 import '../medication_screen.dart';
 
+/// Bottom sheet modern untuk menambah jadwal obat baru (FigCraft v5).
 class AddMedSheet {
-  static void show(BuildContext context, WidgetRef ref) {
-    final nameCtrl = TextEditingController();
-    final doseCtrl = TextEditingController(text: '1 tablet sesudah makan');
-    String selectedTime = '08:00';
-
-    showModalBottomSheet(
+  static Future<void> show(BuildContext context, WidgetRef ref) {
+    return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          return Container(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-              left: 20,
-              right: 20,
-              top: 14,
-            ),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.black12,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Tambah Obat Baru',
-                    style: GoogleFonts.quicksand(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Catat obat, vitamin, atau terapi diabetes Anda.',
-                    style: GoogleFonts.quicksand(
-                      fontSize: 12.5,
-                      color: AppColors.textSecondaryLight,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'Nama Obat / Suplemen',
-                      hintText: 'Contoh: Metformin 500mg',
-                      filled: true,
-                      fillColor: AppColors.backgroundLight,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: doseCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'Dosis & Aturan Minum',
-                      hintText: 'Contoh: 1 tablet sesudah sarapan',
-                      filled: true,
-                      fillColor: AppColors.backgroundLight,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Waktu Konsumsi:',
-                    style: GoogleFonts.quicksand(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      _timeChip('07:00 (Pagi)', '07:00', selectedTime, (t) {
-                        setSheetState(() => selectedTime = t);
-                      }),
-                      _timeChip('08:00 (Sarapan)', '08:00', selectedTime, (t) {
-                        setSheetState(() => selectedTime = t);
-                      }),
-                      _timeChip('12:00 (Siang)', '12:00', selectedTime, (t) {
-                        setSheetState(() => selectedTime = t);
-                      }),
-                      _timeChip('18:00 (Sore)', '18:00', selectedTime, (t) {
-                        setSheetState(() => selectedTime = t);
-                      }),
-                      _timeChip('21:00 (Malam)', '21:00', selectedTime, (t) {
-                        setSheetState(() => selectedTime = t);
-                      }),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      onPressed: () {
-                        final name = nameCtrl.text.trim();
-                        final dose = doseCtrl.text.trim();
-                        if (name.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Nama obat tidak boleh kosong.')),
-                          );
-                          return;
-                        }
-                        ref.read(medicationProvider.notifier).addMed(
-                              name: name,
-                              dose: dose.isEmpty ? 'Sesuai anjuran' : dose,
-                              time: selectedTime,
-                            );
-                        Navigator.pop(sheetCtx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Obat "$name" berhasil ditambahkan.')),
-                        );
-                      },
-                      child: Text(
-                        'Simpan Jadwal Obat',
-                        style: GoogleFonts.quicksand(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+      backgroundColor: Colors.transparent,
+      builder: (_) => _AddMedSheetBody(ref: ref),
+    );
+  }
+}
+
+class _AddMedSheetBody extends StatefulWidget {
+  final WidgetRef ref;
+
+  const _AddMedSheetBody({required this.ref});
+
+  @override
+  State<_AddMedSheetBody> createState() => _AddMedSheetBodyState();
+}
+
+class _AddMedSheetBodyState extends State<_AddMedSheetBody> {
+  final _nameCtrl = TextEditingController();
+  final _doseCtrl = TextEditingController();
+
+  String _timeSlot = '08:00';
+  String _mealRule = 'Sesudah makan';
+
+  static const _timeOptions = <AppDropdownOption<String>>[
+    AppDropdownOption(value: '07:00', label: '07:00 • Pagi awal'),
+    AppDropdownOption(value: '08:00', label: '08:00 • Setelah sarapan'),
+    AppDropdownOption(value: '12:00', label: '12:00 • Siang hari'),
+    AppDropdownOption(value: '18:00', label: '18:00 • Sore / makan malam'),
+    AppDropdownOption(value: '21:00', label: '21:00 • Sebelum tidur'),
+  ];
+
+  static const _mealOptions = <AppDropdownOption<String>>[
+    AppDropdownOption(value: 'Sesudah makan', label: 'Sesudah makan'),
+    AppDropdownOption(value: 'Sebelum makan', label: 'Sebelum makan'),
+    AppDropdownOption(value: 'Saat makan', label: 'Bersamaan saat makan'),
+    AppDropdownOption(value: 'Sebelum tidur', label: 'Sebelum tidur'),
+  ];
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _doseCtrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _nameCtrl.text.trim();
+    final doseRaw = _doseCtrl.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Masukkan nama obat terlebih dahulu.')),
+      );
+      return;
+    }
+
+    final doseText = doseRaw.isEmpty ? _mealRule : '$doseRaw ($_mealRule)';
+    widget.ref.read(medicationProvider.notifier).addMed(
+          name: name,
+          dose: doseText,
+          time: _timeSlot,
+        );
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Jadwal $name ($_timeSlot) ditambahkan.')),
     );
   }
 
-  static Widget _timeChip(
-    String label,
-    String timeVal,
-    String currentSelected,
-    ValueChanged<String> onSelect,
-  ) {
-    final isSelected = timeVal == currentSelected;
-    return ChoiceChip(
-      label: Text(label, style: GoogleFonts.quicksand(fontSize: 12)),
-      selected: isSelected,
-      selectedColor: AppColors.primary.withValues(alpha: 0.15),
-      labelStyle: TextStyle(
-        color: isSelected ? AppColors.primaryDark : AppColors.textPrimaryLight,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.of(context).viewInsets.bottom;
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.canvas,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      onSelected: (_) => onSelect(timeVal),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, inset + 24),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.borderSubtle,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Tambah Jadwal Obat',
+                          style: AppTypography.sectionTitle()),
+                      Text(
+                        'Catat dosis dan waktu minum agar tidak terlewat.',
+                        style: AppTypography.label(color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                AppCircleIconButton(
+                  icon: AppIcons.close,
+                  size: 36,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            AppTextField(
+              controller: _nameCtrl,
+              label: 'Nama Obat / Suplemen',
+              hint: 'Contoh: Metformin, Vitamin D3',
+              prefixIcon: AppIcons.pill,
+            ),
+            const SizedBox(height: 12),
+            AppTextField(
+              controller: _doseCtrl,
+              label: 'Dosis',
+              hint: 'Contoh: 500 mg (1 tablet)',
+            ),
+            const SizedBox(height: 12),
+            AppDropdownField<String>(
+              label: 'Waktu Minum',
+              sheetTitle: 'Pilih Jam Pengingat',
+              value: _timeSlot,
+              options: _timeOptions,
+              prefixIcon: AppIcons.calendar,
+              onChanged: (v) => setState(() => _timeSlot = v),
+            ),
+            const SizedBox(height: 12),
+            AppDropdownField<String>(
+              label: 'Aturan Pakai',
+              sheetTitle: 'Pilih Aturan Minum',
+              value: _mealRule,
+              options: _mealOptions,
+              onChanged: (v) => setState(() => _mealRule = v),
+            ),
+            const SizedBox(height: 20),
+            AppPrimaryButton(
+              label: 'Simpan Jadwal Obat',
+              leadingIcon: AppIcons.check,
+              onPressed: _save,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

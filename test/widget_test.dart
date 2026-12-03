@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fedcaretex_ai/core/constants/app_colors.dart';
 import 'package:fedcaretex_ai/core/widgets/app_navbar.dart';
-import 'package:fedcaretex_ai/features/dashboard/components/profile_header.dart';
+import 'package:fedcaretex_ai/core/widgets/ui_kit/ui_kit.dart';
 
 void main() {
-  testWidgets('AppNavbar muat di layar sempit tanpa overflow', (tester) async {
+  testWidgets('Floating Obsidian Dock (4 tab) muat di layar sempit tanpa overflow',
+      (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 4; i++) {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            backgroundColor: AppColors.backgroundLight,
+            backgroundColor: AppColors.canvas,
             bottomNavigationBar: AppNavbar(currentIndex: i, onTap: (_) {}),
           ),
         ),
@@ -24,22 +24,43 @@ void main() {
     }
   });
 
-  testWidgets('ProfileHeader menampilkan inisial setiap kata jika foto profil kosong', (tester) async {
+  testWidgets('UI Kit buttons & status badges render tanpa error',
+      (tester) async {
+    var tapped = false;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: ProfileHeader(
-            userName: 'Budi Santoso',
-            photoUrl: null,
-            onAvatarTap: () {},
-            onSearchTap: () {},
-            onNotificationTap: () {},
+        home: PastelMeshScaffold(
+          body: SafeArea(
+            child: Column(
+              children: [
+                AppPrimaryButton(
+                  label: 'Mulai Cek Kondisi',
+                  onPressed: () => tapped = true,
+                ),
+                const SizedBox(height: 8),
+                AppSecondaryButton(
+                  label: 'Isi Data Contoh',
+                  onPressed: () {},
+                ),
+                const SizedBox(height: 8),
+                AppIridescentButton(
+                  label: 'Isi dari Alat',
+                  onPressed: () {},
+                ),
+                const SizedBox(height: 8),
+                AppStatusBadge.risk('Sedang'),
+              ],
+            ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('BS'), findsOneWidget);
-    expect(find.text('Hello, Budi Santoso! '), findsOneWidget);
+    expect(find.text('Mulai Cek Kondisi'), findsOneWidget);
+    expect(find.text('Risiko Sedang'), findsOneWidget);
+
+    await tester.tap(find.text('Mulai Cek Kondisi'));
+    await tester.pumpAndSettle();
+    expect(tapped, isTrue);
   });
 }

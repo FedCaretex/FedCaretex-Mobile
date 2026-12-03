@@ -186,3 +186,53 @@ class AuthSession {
             json['avatar_url'] as String?,
       );
 }
+
+/// Hasil simulasi skenario "Bagaimana Jika" (POST /predict/what-if atau on-device).
+class WhatIfResult {
+  final double baselineScore;
+  final String baselineCategory;
+  final double simulatedScore;
+  final String simulatedCategory;
+  final double deltaScore;
+  final String source; // "device" | "server"
+
+  const WhatIfResult({
+    required this.baselineScore,
+    required this.baselineCategory,
+    required this.simulatedScore,
+    required this.simulatedCategory,
+    required this.deltaScore,
+    this.source = 'device',
+  });
+
+  factory WhatIfResult.fromJson(Map<String, dynamic> json) {
+    if (json.containsKey('scenario_probability')) {
+      final baseScore =
+          ((json['baseline_probability'] as num?)?.toDouble() ?? 0) * 100.0;
+      final simScore =
+          ((json['scenario_probability'] as num?)?.toDouble() ?? 0) * 100.0;
+      return WhatIfResult(
+        baselineScore: baseScore,
+        baselineCategory: (json['baseline_category'] as String?) ?? 'Rendah',
+        simulatedScore: simScore,
+        simulatedCategory: (json['scenario_category'] as String?) ?? 'Rendah',
+        deltaScore:
+            ((json['delta_probability'] as num?)?.toDouble() ?? 0) * 100.0,
+        source: 'server',
+      );
+    }
+    final base = json['baseline'] as Map<String, dynamic>? ?? const {};
+    final sim = json['simulated'] as Map<String, dynamic>? ?? const {};
+    final baseScore = (base['risk_score'] as num?)?.toDouble() ?? 0;
+    final simScore = (sim['risk_score'] as num?)?.toDouble() ?? 0;
+    return WhatIfResult(
+      baselineScore: baseScore,
+      baselineCategory: (base['category'] as String?) ?? 'Rendah',
+      simulatedScore: simScore,
+      simulatedCategory: (sim['category'] as String?) ?? 'Rendah',
+      deltaScore:
+          (json['delta_score'] as num?)?.toDouble() ?? (simScore - baseScore),
+      source: 'server',
+    );
+  }
+}

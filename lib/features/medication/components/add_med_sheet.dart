@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/ui_kit/ui_kit.dart';
 import '../medication_screen.dart';
 
-/// Bottom sheet modern untuk menambah jadwal obat baru (FigCraft v5).
+/// Bottom sheet tambah jadwal obat dengan Time Picker 24 jam konsisten.
 class AddMedSheet {
   static Future<void> show(BuildContext context, WidgetRef ref) {
     return showModalBottomSheet<void>(
@@ -29,15 +29,15 @@ class _AddMedSheetBodyState extends State<_AddMedSheetBody> {
   final _nameCtrl = TextEditingController();
   final _doseCtrl = TextEditingController();
 
-  String _timeSlot = '08:00';
+  TimeOfDay _selectedTime = const TimeOfDay(hour: 8, minute: 0);
   String _mealRule = 'Sesudah makan';
 
-  static const _timeOptions = <AppDropdownOption<String>>[
-    AppDropdownOption(value: '07:00', label: '07:00 • Pagi awal'),
-    AppDropdownOption(value: '08:00', label: '08:00 • Setelah sarapan'),
-    AppDropdownOption(value: '12:00', label: '12:00 • Siang hari'),
-    AppDropdownOption(value: '18:00', label: '18:00 • Sore / makan malam'),
-    AppDropdownOption(value: '21:00', label: '21:00 • Sebelum tidur'),
+  static const _quickTimes = [
+    TimeOfDay(hour: 7, minute: 0),
+    TimeOfDay(hour: 8, minute: 0),
+    TimeOfDay(hour: 12, minute: 0),
+    TimeOfDay(hour: 18, minute: 0),
+    TimeOfDay(hour: 21, minute: 0),
   ];
 
   static const _mealOptions = <AppDropdownOption<String>>[
@@ -46,6 +46,28 @@ class _AddMedSheetBodyState extends State<_AddMedSheetBody> {
     AppDropdownOption(value: 'Saat makan', label: 'Bersamaan saat makan'),
     AppDropdownOption(value: 'Sebelum tidur', label: 'Sebelum tidur'),
   ];
+
+  String _formatTime(TimeOfDay t) {
+    final hh = t.hour.toString().padLeft(2, '0');
+    final mm = t.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime,
+      builder: (ctx, child) {
+        return MediaQuery(
+          data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() => _selectedTime = picked);
+    }
+  }
 
   @override
   void dispose() {
@@ -64,21 +86,26 @@ class _AddMedSheetBodyState extends State<_AddMedSheetBody> {
       return;
     }
 
+    final formattedTime = _formatTime(_selectedTime);
     final doseText = doseRaw.isEmpty ? _mealRule : '$doseRaw ($_mealRule)';
     widget.ref.read(medicationProvider.notifier).addMed(
           name: name,
           dose: doseText,
-          time: _timeSlot,
+          time: formattedTime,
         );
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Jadwal $name ($_timeSlot) ditambahkan.')),
+      SnackBar(
+        content: Text('Jadwal konsisten $name pukul $formattedTime disimpan.'),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.of(context).viewInsets.bottom;
+    final formatted = _formatTime(_selectedTime);
+
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.canvas,
@@ -110,7 +137,7 @@ class _AddMedSheetBodyState extends State<_AddMedSheetBody> {
                       Text('Tambah Jadwal Obat',
                           style: AppTypography.sectionTitle()),
                       Text(
-                        'Catat dosis dan waktu minum agar tidak terlewat.',
+                        'Atur jam minum harian yang konsisten setiap hari.',
                         style: AppTypography.label(color: AppColors.textMuted),
                       ),
                     ],
@@ -136,16 +163,55 @@ class _AddMedSheetBodyState extends State<_AddMedSheetBody> {
               label: 'Dosis',
               hint: 'Contoh: 500 mg (1 tablet)',
             ),
-            const SizedBox(height: 12),
-            AppDropdownField<String>(
-              label: 'Waktu Minum',
-              sheetTitle: 'Pilih Jam Pengingat',
-              value: _timeSlot,
-              options: _timeOptions,
-              prefixIcon: AppIcons.calendar,
-              onChanged: (v) => setState(() => _timeSlot = v),
+            const SizedBox(height: 14),
+
+            // ── Pemilih Jam Konsisten (24 Jam) ───────────────
+            Text(
+              'Jam Minum Konsisten (Harian)',
+              style: AppTypography.label(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
+            GlassCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              borderRadius: 18,
+              onTap: _pickTime,
+              child: Row(
+                children: [
+                  const Icon(AppIcons.calendar,
+                      size: 18, color: AppColors.obsidian),
+                  const SizedBox(width: 10),
+                  Text(
+                    '$formatted WIB',
+                    style: AppTypography.kpiMedium(),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Ubah Jam',
+                    style: AppTypography.label(color: AppColors.obsidian)
+                        .copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: _quickTimes.map((t) {
+                  final label = _formatTime(t);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: AppFilterChip(
+                      label: label,
+                      selected: label == formatted,
+                      onTap: () => setState(() => _selectedTime = t),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 14),
+
             AppDropdownField<String>(
               label: 'Aturan Pakai',
               sheetTitle: 'Pilih Aturan Minum',
@@ -155,7 +221,7 @@ class _AddMedSheetBodyState extends State<_AddMedSheetBody> {
             ),
             const SizedBox(height: 20),
             AppPrimaryButton(
-              label: 'Simpan Jadwal Obat',
+              label: 'Simpan Jadwal Konsisten',
               leadingIcon: AppIcons.check,
               onPressed: _save,
             ),

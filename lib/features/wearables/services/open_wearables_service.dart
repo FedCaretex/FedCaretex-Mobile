@@ -112,15 +112,15 @@ class OpenWearablesNotifier extends StateNotifier<OpenWearablesState> {
         ),
       ],
       summary: WearableSummary(
-        bloodGlucoseMgDl: 118,
-        heartRateBpm: 72,
-        sleepHours: 7.2,
-        bmi: 24.4,
-        stepsToday: 6840,
-        spo2Pct: 98,
+        bloodGlucoseMgDl: 0,
+        heartRateBpm: 0,
+        sleepHours: 0,
+        bmi: 0,
+        stepsToday: 0,
+        spo2Pct: 0,
         hypertensionHint: false,
-        glucose24hTrend: const [96, 102, 128, 118, 110, 124, 116, 118],
-        sourceName: 'Health Connect (Mode Contoh)',
+        glucose24hTrend: const [],
+        sourceName: 'Belum tersinkronisasi',
         syncedAt: DateTime.now(),
         isLiveFromServer: false,
       ),
@@ -253,28 +253,10 @@ class OpenWearablesNotifier extends StateNotifier<OpenWearablesState> {
       // Server Open Wearables lokal belum berjalan -> fallback ke Mode Contoh.
     }
 
-    final active = state.connectedProviders;
-    final label = active.isEmpty
-        ? 'Mode Contoh'
-        : '${active.first.name} (Mode Contoh)';
-
     state = state.copyWith(
       isSyncing: false,
-      summary: WearableSummary(
-        bloodGlucoseMgDl: 116,
-        heartRateBpm: 71,
-        sleepHours: 7.4,
-        bmi: 24.2,
-        stepsToday: 7210,
-        spo2Pct: 98,
-        hypertensionHint: false,
-        glucose24hTrend: const [94, 100, 126, 116, 108, 121, 114, 116],
-        sourceName: label,
-        syncedAt: DateTime.now(),
-        isLiveFromServer: false,
-      ),
       statusMessage:
-          'Sinkronisasi selesai (Mode Contoh aktif karena server lokal belum berjalan).',
+          'Server Open Wearables (${ApiConfig.openWearablesBaseUrl}) belum terjangkau. Pastikan server aktif di Wi-Fi yang sama atau ubah alamat di Pengaturan Server.',
     );
   }
 

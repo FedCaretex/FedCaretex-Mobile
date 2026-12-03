@@ -148,6 +148,13 @@ class ProfileScreen extends ConsumerWidget {
                 MaterialPageRoute(builder: (_) => const FlSyncScreen()),
               ),
             ),
+            const SizedBox(height: 10),
+            _MenuTile(
+              icon: AppIcons.sliders,
+              title: 'Pengaturan Server (Wi-Fi / VPS)',
+              subtitle: 'Atur alamat server AI & Open Wearables lalu tes koneksi',
+              onTap: () => ServerSettingsSheet.show(context),
+            ),
             const SizedBox(height: 16),
 
             // ── Preferensi Privasi Cepat ─────────────────────

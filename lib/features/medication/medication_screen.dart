@@ -48,51 +48,44 @@ class MedNotifier extends StateNotifier<List<MedItem>> {
     _restore();
   }
 
-  static const _kPrefMeds = 'fedcaretex_meds_list_v1';
+  static const _kPrefMeds = 'fedcaretex_meds_list_v2';
+  static const _kPrefLastResetDate = 'fedcaretex_meds_reset_date_v2';
 
-  static const _defaultMeds = [
-    MedItem(
-      id: '1',
-      name: 'Metformin',
-      dose: '500 mg (Sesudah makan)',
-      time: '08:00',
-      isTaken: true,
-    ),
-    MedItem(
-      id: '2',
-      name: 'Glipizide',
-      dose: '5 mg (Sebelum makan)',
-      time: '12:00',
-    ),
-    MedItem(
-      id: '3',
-      name: 'Atorvastatin',
-      dose: '10 mg (Sebelum tidur)',
-      time: '21:00',
-    ),
-    MedItem(
-      id: '4',
-      name: 'Vitamin D3',
-      dose: '1000 IU (Sesudah makan)',
-      time: '08:00',
-      isTaken: true,
-    ),
-  ];
+  String _todayKey() {
+    final n = DateTime.now();
+    return '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+  }
+
+  List<MedItem> _sorted(List<MedItem> items) {
+    final copy = [...items];
+    copy.sort((a, b) => a.time.compareTo(b.time));
+    return copy;
+  }
 
   Future<void> _restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final list = prefs.getStringList(_kPrefMeds);
+      final today = _todayKey();
+      final lastReset = prefs.getString(_kPrefLastResetDate);
+
       if (list != null && list.isNotEmpty) {
-        state = list
+        var loaded = list
             .map((s) => MedItem.fromJson(jsonDecode(s) as Map<String, dynamic>))
             .toList();
+        // Reset status diminum otomatis setiap pergantian hari agar jadwal jam konsisten
+        if (lastReset != today) {
+          loaded = loaded.map((m) => m.copyWith(isTaken: false)).toList();
+          await prefs.setString(_kPrefLastResetDate, today);
+        }
+        state = _sorted(loaded);
+        await _save();
       } else {
-        state = _defaultMeds;
-        _save();
+        await prefs.setString(_kPrefLastResetDate, today);
+        state = const [];
       }
     } catch (_) {
-      state = _defaultMeds;
+      state = const [];
     }
   }
 
@@ -122,7 +115,7 @@ class MedNotifier extends StateNotifier<List<MedItem>> {
       dose: dose,
       time: time,
     );
-    state = [...state, newItem];
+    state = _sorted([...state, newItem]);
     _save();
   }
 

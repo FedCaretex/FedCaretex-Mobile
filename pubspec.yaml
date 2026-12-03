@@ -25,6 +25,8 @@ dependencies:
   crypto: ^3.0.7
   cryptography: ^2.9.0
   collection: ^1.19.1
+  google_sign_in: ^6.2.1
+  sign_in_with_apple: ^6.1.2
 
 dev_dependencies:
   flutter_test:
@@ -34,15 +36,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # assets di bawah ini hanya diaktifkan saat file sudah ada.
-  # Untuk menambah gambar, taruh di assets/images/ lalu daftar di sini.
-  # assets:
-  #   - assets/images/
+  assets:
+    - assets/images/
 
 flutter_icons:
   android: true
   ios: true
-  image_path: "assets/icons/app_icon.png"
-  adaptive_icon_background: "#FFFF"
-  adaptive_icon_foreground: "assets/icons/app_icon.png"
+  image_path: "assets/images/app_logo.png"
+  adaptive_icon_background: "#FAFAFC"
+  adaptive_icon_foreground: "assets/images/app_logo_foreground.png"
 

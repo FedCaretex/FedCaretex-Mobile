@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 
-/// Sistem Tipografi Editorial FedCaretex v5.
-/// Menggunakan Inter Light + Bold Italic untuk hirarki editorial yang bersih
-/// dan angka tabular untuk nilai klinis (gula darah, BMI, HbA1c, skor risiko).
+/// Sistem Tipografi Editorial FedCaretex v5 (skala diperbesar agar nyaman dibaca di HP).
 class AppTypography {
   AppTypography._();
 
   static TextStyle pageTitleLight({Color color = AppColors.textPrimary}) =>
       GoogleFonts.inter(
-        fontSize: 28,
+        fontSize: 30,
         fontWeight: FontWeight.w300,
         height: 1.15,
         letterSpacing: -0.6,
@@ -19,7 +17,7 @@ class AppTypography {
 
   static TextStyle pageTitleBoldItalic({Color color = AppColors.textPrimary}) =>
       GoogleFonts.inter(
-        fontSize: 28,
+        fontSize: 30,
         fontWeight: FontWeight.w700,
         fontStyle: FontStyle.italic,
         height: 1.15,
@@ -29,7 +27,7 @@ class AppTypography {
 
   static TextStyle sectionTitle({Color color = AppColors.textPrimary}) =>
       GoogleFonts.inter(
-        fontSize: 17,
+        fontSize: 19,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
         color: color,
@@ -37,7 +35,7 @@ class AppTypography {
 
   static TextStyle cardTitle({Color color = AppColors.textPrimary}) =>
       GoogleFonts.inter(
-        fontSize: 15,
+        fontSize: 16.5,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.15,
         color: color,
@@ -45,7 +43,7 @@ class AppTypography {
 
   static TextStyle kpiHero({Color color = AppColors.textPrimary}) =>
       GoogleFonts.inter(
-        fontSize: 36,
+        fontSize: 38,
         fontWeight: FontWeight.w700,
         height: 1.05,
         letterSpacing: -1.0,
@@ -55,7 +53,7 @@ class AppTypography {
 
   static TextStyle kpiMedium({Color color = AppColors.textPrimary}) =>
       GoogleFonts.inter(
-        fontSize: 22,
+        fontSize: 24,
         fontWeight: FontWeight.w700,
         height: 1.1,
         letterSpacing: -0.4,
@@ -65,7 +63,7 @@ class AppTypography {
 
   static TextStyle body({Color color = AppColors.textSecondary}) =>
       GoogleFonts.inter(
-        fontSize: 13.5,
+        fontSize: 15,
         fontWeight: FontWeight.w400,
         height: 1.5,
         color: color,
@@ -73,22 +71,22 @@ class AppTypography {
 
   static TextStyle label({Color color = AppColors.textSecondary}) =>
       GoogleFonts.inter(
-        fontSize: 12,
+        fontSize: 13.5,
         fontWeight: FontWeight.w500,
-        height: 1.35,
+        height: 1.38,
         color: color,
       );
 
   static TextStyle microBadge({Color color = AppColors.textPrimary}) =>
       GoogleFonts.inter(
-        fontSize: 10.5,
+        fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.1,
         color: color,
       );
 
   static TextStyle button({Color color = Colors.white}) => GoogleFonts.inter(
-        fontSize: 14.5,
+        fontSize: 15.5,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.1,
         color: color,

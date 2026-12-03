@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/ui_kit/ui_kit.dart';
 import '../prediction/services/prediction_provider.dart';
 
-/// Layar Riwayat & Perkembangan Skrining (FedCaretex v5 — Pastel Glass × Obsidian).
+/// Layar Riwayat & Perkembangan Skrining Riil (tanpa data grafik dummy).
 class ProgressScreen extends ConsumerWidget {
   const ProgressScreen({super.key});
 
@@ -22,8 +22,8 @@ class ProgressScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final predState = ref.watch(predictionProvider);
     final history = predState.allHistory;
-    final lastGlucose = predState.lastInput?.bloodGlucose.toInt() ?? 100;
-    final trend = [92, 96, 101, 98, 95, 104, lastGlucose];
+    // Ambil maksimal 7 pemeriksaan terakhir secara kronologis (lama -> baru)
+    final chartItems = history.take(7).toList().reversed.toList();
 
     return PastelMeshScaffold(
       body: SafeArea(
@@ -57,7 +57,7 @@ class ProgressScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
 
-            // ── Grafik Tren Gula Darah 7 Hari ────────────────
+            // ── Grafik Tren Skor Risiko Nyata ─────────────────
             GlassCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,62 +66,71 @@ class ProgressScreen extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Tren Gula Darah 7 Hari',
+                          'Tren Skor Risiko (${chartItems.length} Cek Terakhir)',
                           style: AppTypography.sectionTitle(),
                         ),
                       ),
-                      Text(
-                        '$lastGlucose mg/dL',
-                        style: AppTypography.cardTitle(),
-                      ),
+                      if (chartItems.isNotEmpty)
+                        Text(
+                          '${chartItems.last.riskScore.toStringAsFixed(0)}/100',
+                          style: AppTypography.cardTitle(),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 16),
-                  SizedBox(
-                    height: 96,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: List.generate(trend.length, (i) {
-                        final v = trend[i];
-                        final ratio = ((v - 70) / 110).clamp(0.2, 1.0);
-                        final isLast = i == trend.length - 1;
-                        return Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                Text(
-                                  '$v',
-                                  style: AppTypography.microBadge(
-                                    color: isLast
-                                        ? AppColors.obsidian
-                                        : AppColors.textMuted,
+                  if (chartItems.isEmpty)
+                    Text(
+                      'Grafik perkembangan akan muncul otomatis setelah Anda melakukan pemeriksaan kondisi pertama.',
+                      style: AppTypography.body(),
+                    )
+                  else
+                    SizedBox(
+                      height: 100,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: List.generate(chartItems.length, (i) {
+                          final score = chartItems[i].riskScore;
+                          final ratio = (score / 100.0).clamp(0.16, 1.0);
+                          final isLast = i == chartItems.length - 1;
+                          return Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    score.toStringAsFixed(0),
+                                    style: AppTypography.microBadge(
+                                      color: isLast
+                                          ? AppColors.obsidian
+                                          : AppColors.textMuted,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Flexible(
-                                  child: FractionallySizedBox(
-                                    heightFactor: ratio,
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color:
-                                            isLast ? AppColors.obsidian : null,
-                                        gradient: isLast
-                                            ? null
-                                            : AppColors.iridescentGradient,
-                                        borderRadius: BorderRadius.circular(10),
+                                  const SizedBox(height: 4),
+                                  Flexible(
+                                    child: FractionallySizedBox(
+                                      heightFactor: ratio,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: isLast
+                                              ? AppColors.obsidian
+                                              : null,
+                                          gradient: isLast
+                                              ? null
+                                              : AppColors.iridescentGradient,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        );
-                      }),
+                          );
+                        }),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

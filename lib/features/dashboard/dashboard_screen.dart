@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/ui_kit/ui_kit.dart';
 import '../main_screen.dart';
 import '../medication/medication_screen.dart';
+import '../notes/daily_todo_screen.dart';
 import '../prediction/services/prediction_provider.dart';
 import '../profile/services/profile_provider.dart';
 import '../progress/progress_screen.dart';
@@ -93,6 +94,16 @@ class DashboardScreen extends ConsumerWidget {
                       selected: true,
                       onTap: () =>
                           ref.read(bottomNavIndexProvider.notifier).setIndex(1),
+                    ),
+                    const SizedBox(width: 8),
+                    AppFilterChip(
+                      label: 'To-Do Harian',
+                      icon: AppIcons.edit,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const DailyTodoScreen(),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
                     AppFilterChip(
@@ -227,7 +238,9 @@ class DashboardScreen extends ConsumerWidget {
                     child: _DashboardMetricTile(
                       icon: AppIcons.droplet,
                       label: 'Gula Darah',
-                      value: summary.bloodGlucoseMgDl.toStringAsFixed(0),
+                      value: summary.bloodGlucoseMgDl > 0
+                          ? summary.bloodGlucoseMgDl.toStringAsFixed(0)
+                          : '—',
                       unit: 'mg/dL',
                       onTap: () =>
                           ref.read(bottomNavIndexProvider.notifier).setIndex(2),
@@ -238,7 +251,9 @@ class DashboardScreen extends ConsumerWidget {
                     child: _DashboardMetricTile(
                       icon: AppIcons.scale,
                       label: 'Indeks BMI',
-                      value: summary.bmi.toStringAsFixed(1),
+                      value: summary.bmi > 0
+                          ? summary.bmi.toStringAsFixed(1)
+                          : '—',
                       unit: 'kg/m²',
                       onTap: () =>
                           ref.read(bottomNavIndexProvider.notifier).setIndex(2),
@@ -256,7 +271,9 @@ class DashboardScreen extends ConsumerWidget {
                     child: _DashboardMetricTile(
                       icon: AppIcons.heartPulse,
                       label: 'Detak Jantung',
-                      value: '${summary.heartRateBpm}',
+                      value: summary.heartRateBpm > 0
+                          ? '${summary.heartRateBpm}'
+                          : '—',
                       unit: 'bpm',
                       onTap: () =>
                           ref.read(bottomNavIndexProvider.notifier).setIndex(2),
@@ -267,7 +284,9 @@ class DashboardScreen extends ConsumerWidget {
                     child: _DashboardMetricTile(
                       icon: AppIcons.moon,
                       label: 'Tidur Semalam',
-                      value: summary.sleepHours.toStringAsFixed(1),
+                      value: summary.sleepHours > 0
+                          ? summary.sleepHours.toStringAsFixed(1)
+                          : '—',
                       unit: 'jam',
                       onTap: () =>
                           ref.read(bottomNavIndexProvider.notifier).setIndex(2),

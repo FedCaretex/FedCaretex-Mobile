@@ -1,14 +1,9 @@
-/// ====================================================================
-/// File: profile_provider.dart
-/// --------------------------------------------------------------------
-/// Provider state profil pasien & preferensi privasi Federated Learning
-/// Terkoneksi persisten dengan SharedPreferences.
-/// ====================================================================
-
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../auth/auth_provider.dart';
+import '../../fl_engine/identity.dart';
 
 class PatientProfile {
   final String name;
@@ -19,7 +14,6 @@ class PatientProfile {
   final String bloodType;
   final bool isFlParticipant;
   final String clientId;
-  final String walletAddress;
 
   const PatientProfile({
     required this.name,
@@ -30,7 +24,6 @@ class PatientProfile {
     required this.bloodType,
     required this.isFlParticipant,
     required this.clientId,
-    required this.walletAddress,
   });
 
   double get bmi {
@@ -48,7 +41,6 @@ class PatientProfile {
     String? bloodType,
     bool? isFlParticipant,
     String? clientId,
-    String? walletAddress,
   }) {
     return PatientProfile(
       name: name ?? this.name,
@@ -59,7 +51,6 @@ class PatientProfile {
       bloodType: bloodType ?? this.bloodType,
       isFlParticipant: isFlParticipant ?? this.isFlParticipant,
       clientId: clientId ?? this.clientId,
-      walletAddress: walletAddress ?? this.walletAddress,
     );
   }
 
@@ -72,54 +63,63 @@ class PatientProfile {
         'blood_type': bloodType,
         'is_fl_participant': isFlParticipant,
         'client_id': clientId,
-        'wallet_address': walletAddress,
       };
 
   factory PatientProfile.fromJson(Map<String, dynamic> json) => PatientProfile(
-        name: json['name'] as String? ?? 'Nuril Anwar',
-        age: (json['age'] as num?)?.toInt() ?? 23,
+        name: (json['name'] as String?)?.trim().isNotEmpty == true
+            ? json['name'] as String
+            : 'Pengguna',
+        age: (json['age'] as num?)?.toInt() ?? 30,
         gender: json['gender'] as String? ?? 'Laki-laki',
-        height: (json['height'] as num?)?.toDouble() ?? 172.0,
-        weight: (json['weight'] as num?)?.toDouble() ?? 68.0,
-        bloodType: json['blood_type'] as String? ?? 'O+',
+        height: (json['height'] as num?)?.toDouble() ?? 168.0,
+        weight: (json['weight'] as num?)?.toDouble() ?? 65.0,
+        bloodType: json['blood_type'] as String? ?? '-',
         isFlParticipant: json['is_fl_participant'] as bool? ?? true,
-        clientId: json['client_id'] as String? ?? 'client_fed_4892c',
-        walletAddress: json['wallet_address'] as String? ??
-            '0x71C8360537AB1ef61e149511C4b574249a21b34F',
+        clientId: json['client_id'] as String? ?? '',
       );
 }
 
 class ProfileNotifier extends StateNotifier<PatientProfile> {
   ProfileNotifier(this.ref)
       : super(const PatientProfile(
-          name: 'Nuril Anwar',
-          age: 23,
+          name: 'Pengguna',
+          age: 30,
           gender: 'Laki-laki',
-          height: 172.0,
-          weight: 68.0,
-          bloodType: 'O+',
+          height: 168.0,
+          weight: 65.0,
+          bloodType: '-',
           isFlParticipant: true,
-          clientId: 'client_fed_4892c',
-          walletAddress: '0x71C8360537AB1ef61e149511C4b574249a21b34F',
+          clientId: '',
         )) {
     _restore();
   }
 
   final Ref ref;
-  static const _kPrefProfile = 'fedcaretex_patient_profile_v1';
+  static const _kPrefProfile = 'fedcaretex_patient_profile_v2';
 
   Future<void> _restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final identity = await Identity.loadOrCreate();
+      final authSession = ref.read(authProvider);
+
       final raw = prefs.getString(_kPrefProfile);
       if (raw != null && raw.isNotEmpty) {
-        state = PatientProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+        final loaded =
+            PatientProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+        state = loaded.copyWith(
+          name: (authSession != null && authSession.name.isNotEmpty)
+              ? authSession.name
+              : loaded.name,
+          clientId: identity.clientId,
+        );
       } else {
-        // Cek jika ada nama di Auth
-        final authSession = ref.read(authProvider);
-        if (authSession != null && authSession.name.isNotEmpty) {
-          state = state.copyWith(name: authSession.name);
-        }
+        state = state.copyWith(
+          name: (authSession != null && authSession.name.isNotEmpty)
+              ? authSession.name
+              : 'Pengguna',
+          clientId: identity.clientId,
+        );
         await _save();
       }
     } catch (_) {}
@@ -129,7 +129,6 @@ class ProfileNotifier extends StateNotifier<PatientProfile> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kPrefProfile, jsonEncode(state.toJson()));
-      // Sinkronkan nama ke auth session jika ada
       final session = ref.read(authProvider);
       if (session != null) {
         await prefs.setString('name', state.name);

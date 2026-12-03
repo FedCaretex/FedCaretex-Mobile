@@ -151,7 +151,10 @@ class PredictionNotifier extends StateNotifier<PredictionState> {
         );
         await _saveToLocal(result, input);
       } else {
-        final userId = ref.read(authProvider)?.userId ?? 'demo-user';
+        final userId = ref.read(authProvider)?.userId ?? '';
+        if (userId.isEmpty) {
+          throw Exception('Silakan masuk terlebih dahulu untuk menggunakan mode server.');
+        }
         final json = await apiClient.post('/predict', body: {
           ...input.toJson(),
           'user_id': userId,
@@ -184,7 +187,8 @@ class PredictionNotifier extends StateNotifier<PredictionState> {
 
   Future<void> loadHistory() async {
     try {
-      final userId = ref.read(authProvider)?.userId ?? 'demo-user';
+      final userId = ref.read(authProvider)?.userId ?? '';
+      if (userId.isEmpty) return;
       final json = await apiClient.get('/history/$userId');
       final items = (json as List)
           .map((e) => HistoryItem.fromJson(e as Map<String, dynamic>))

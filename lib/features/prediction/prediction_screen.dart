@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/ui_kit/ui_kit.dart';
 import '../../models/prediction_models.dart';
 import '../fl_engine/data.dart';
-import '../fl_sync/services/fl_sync_provider.dart';
 import '../wearables/services/open_wearables_service.dart';
+import 'services/nutrition_advisor.dart';
 import 'services/prediction_provider.dart';
 
 /// Layar Cek Kondisi Risiko Diabetes, Penjelasan 8 Faktor (SHAP),
@@ -27,7 +27,6 @@ class _PredictionScreenState extends ConsumerState<PredictionScreen> {
   String _smoking = 'never';
   bool _hypertension = false;
   bool _heartDisease = false;
-  bool _fillingDemo = false;
   bool _initializedFromState = false;
 
   // State simulasi What-If
@@ -158,25 +157,18 @@ class _PredictionScreenState extends ConsumerState<PredictionScreen> {
     });
   }
 
-  Future<void> _fillFromDemo() async {
-    setState(() => _fillingDemo = true);
-    try {
-      final rec = await ref.read(flSyncServiceProvider).fetchDemoRecord();
-      if (!mounted) return;
-      setState(() => _applyInput(rec.input));
-      _toast('Data contoh berhasil diisi.');
-    } catch (e) {
-      if (mounted) _toast(describeFlError(e));
-    } finally {
-      if (mounted) setState(() => _fillingDemo = false);
-    }
-  }
-
   void _applyWearableAutoFill() {
     final summary = ref.read(wearablesProvider).summary;
+    if (summary.bmi <= 0 && summary.bloodGlucoseMgDl <= 0) {
+      _toast('Belum ada data dari Alat Kesehatan. Sinkronkan perangkat terlebih dahulu.');
+      ref.read(wearablesProvider.notifier).clearPendingAutoFill();
+      return;
+    }
     setState(() {
-      _bmiCtrl.text = summary.bmi.toStringAsFixed(1);
-      _glucoseCtrl.text = summary.bloodGlucoseMgDl.toStringAsFixed(0);
+      if (summary.bmi > 0) _bmiCtrl.text = summary.bmi.toStringAsFixed(1);
+      if (summary.bloodGlucoseMgDl > 0) {
+        _glucoseCtrl.text = summary.bloodGlucoseMgDl.toStringAsFixed(0);
+      }
       _hypertension = summary.hypertensionHint;
     });
     ref.read(wearablesProvider.notifier).clearPendingAutoFill();
@@ -430,17 +422,11 @@ class _PredictionScreenState extends ConsumerState<PredictionScreen> {
                     isLoading: state.loading,
                     onPressed: _submit,
                   ),
-                  const SizedBox(height: 10),
-                  AppSecondaryButton(
-                    label: 'Isi Data Contoh',
-                    isLoading: _fillingDemo,
-                    onPressed: _fillFromDemo,
-                  ),
                 ],
               ),
             ),
 
-            // ── Hasil Skrining, SHAP & What-If Simulator ─────
+            // ── Hasil Skrining, SHAP, Nutrisi & What-If Simulator ──
             if (result != null) ...[
               const SizedBox(height: 18),
               _RiskResultSection(result: result),
@@ -450,6 +436,8 @@ class _PredictionScreenState extends ConsumerState<PredictionScreen> {
                 const SizedBox(height: 14),
                 _RecommendationsSection(items: result.recommendations),
               ],
+              const SizedBox(height: 14),
+              _NutritionPlanCard(plan: NutritionAdvisor.build(result)),
               if (baseline != null) ...[
                 const SizedBox(height: 14),
                 _WhatIfSimulatorCard(
@@ -871,6 +859,86 @@ class _SliderRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _NutritionPlanCard extends StatelessWidget {
+  final NutritionPlan plan;
+
+  const _NutritionPlanCard({required this.plan});
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(AppIcons.heartPulse,
+                  size: 18, color: AppColors.obsidian),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Rekomendasi Pola Makan (PERKENI)',
+                  style: AppTypography.sectionTitle(),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(plan.focusTitle, style: AppTypography.cardTitle()),
+          const SizedBox(height: 4),
+          Text(plan.summary, style: AppTypography.body()),
+          const SizedBox(height: 12),
+          ...plan.meals.map(
+            (m) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.borderSubtle),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      m.slot,
+                      style: AppTypography.microBadge(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(m.menu, style: AppTypography.cardTitle()),
+                    const SizedBox(height: 2),
+                    Text(
+                      m.reason,
+                      style: AppTypography.label(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Batasi / Hindari:',
+            style: AppTypography.label(color: AppColors.riskHigh)
+                .copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          ...plan.avoidList.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('• $item', style: AppTypography.label()),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

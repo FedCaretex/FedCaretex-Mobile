@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="iridescentRing" x1="160" y1="140" x2="864" y2="884" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F9D8E6"/>
+      <stop offset="50%" stop-color="#D9C8FF"/>
+      <stop offset="100%" stop-color="#EEF5B8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="#FAFAFC"/>
+  <circle cx="512" cy="512" r="440" fill="#FFFFFF" fill-opacity="0.72"/>
+  <circle cx="512" cy="512" r="368" fill="url(#iridescentRing)"/>
+  <circle cx="512" cy="512" r="234" fill="#0B0D12"/>
+  <path d="M512 440 C520 488 536 504 584 512 C536 520 520 536 512 584 C504 536 488 520 440 512 C488 504 504 488 512 440 Z" fill="#FFFFFF"/>
+</svg>

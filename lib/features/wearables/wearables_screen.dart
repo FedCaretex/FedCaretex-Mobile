@@ -188,9 +188,16 @@ class WearablesScreen extends ConsumerWidget {
                     child: _MetricBentoCard(
                       icon: AppIcons.droplet,
                       title: 'Gula Darah',
-                      value: summary.bloodGlucoseMgDl.toStringAsFixed(0),
+                      value: summary.bloodGlucoseMgDl > 0
+                          ? summary.bloodGlucoseMgDl.toStringAsFixed(0)
+                          : '—',
                       unit: 'mg/dL',
-                      badge: const AppStatusBadge.autoFill(),
+                      badge: summary.bloodGlucoseMgDl > 0
+                          ? const AppStatusBadge.autoFill()
+                          : null,
+                      subtitle: summary.bloodGlucoseMgDl > 0
+                          ? null
+                          : 'Menunggu sinkronisasi',
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -198,9 +205,15 @@ class WearablesScreen extends ConsumerWidget {
                     child: _MetricBentoCard(
                       icon: AppIcons.scale,
                       title: 'Indeks BMI',
-                      value: summary.bmi.toStringAsFixed(1),
+                      value: summary.bmi > 0
+                          ? summary.bmi.toStringAsFixed(1)
+                          : '—',
                       unit: 'kg/m²',
-                      badge: const AppStatusBadge.autoFill(),
+                      badge: summary.bmi > 0
+                          ? const AppStatusBadge.autoFill()
+                          : null,
+                      subtitle:
+                          summary.bmi > 0 ? null : 'Menunggu sinkronisasi',
                     ),
                   ),
                 ],
@@ -212,7 +225,9 @@ class WearablesScreen extends ConsumerWidget {
                     child: _MetricBentoCard(
                       icon: AppIcons.heartPulse,
                       title: 'Detak Jantung',
-                      value: '${summary.heartRateBpm}',
+                      value: summary.heartRateBpm > 0
+                          ? '${summary.heartRateBpm}'
+                          : '—',
                       unit: 'bpm',
                       subtitle: 'Konteks harian',
                     ),
@@ -222,9 +237,13 @@ class WearablesScreen extends ConsumerWidget {
                     child: _MetricBentoCard(
                       icon: AppIcons.moon,
                       title: 'Tidur Semalam',
-                      value: summary.sleepHours.toStringAsFixed(1),
+                      value: summary.sleepHours > 0
+                          ? summary.sleepHours.toStringAsFixed(1)
+                          : '—',
                       unit: 'jam',
-                      subtitle: '${summary.stepsToday} langkah',
+                      subtitle: summary.stepsToday > 0
+                          ? '${summary.stepsToday} langkah'
+                          : 'Belum ada data',
                     ),
                   ),
                 ],
@@ -252,58 +271,64 @@ class WearablesScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    SizedBox(
-                      height: 92,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: List.generate(
-                          summary.glucose24hTrend.length,
-                          (i) {
-                            final val = summary.glucose24hTrend[i];
-                            final ratio = ((val - 70) / 110).clamp(0.18, 1.0);
-                            final isLast =
-                                i == summary.glucose24hTrend.length - 1;
-                            return Expanded(
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      val.toStringAsFixed(0),
-                                      style: AppTypography.microBadge(
-                                        color: isLast
-                                            ? AppColors.obsidian
-                                            : AppColors.textMuted,
+                    if (summary.glucose24hTrend.isEmpty)
+                      Text(
+                        'Belum ada riwayat gula darah 24 jam. Hubungkan perangkat atau sinkronkan server Open Wearables.',
+                        style: AppTypography.body(),
+                      )
+                    else
+                      SizedBox(
+                        height: 92,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: List.generate(
+                            summary.glucose24hTrend.length,
+                            (i) {
+                              final val = summary.glucose24hTrend[i];
+                              final ratio = ((val - 70) / 110).clamp(0.18, 1.0);
+                              final isLast =
+                                  i == summary.glucose24hTrend.length - 1;
+                              return Expanded(
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        val.toStringAsFixed(0),
+                                        style: AppTypography.microBadge(
+                                          color: isLast
+                                              ? AppColors.obsidian
+                                              : AppColors.textMuted,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Flexible(
-                                      child: FractionallySizedBox(
-                                        heightFactor: ratio,
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: isLast
-                                                ? AppColors.obsidian
-                                                : null,
-                                            gradient: isLast
-                                                ? null
-                                                : AppColors.iridescentGradient,
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                      const SizedBox(height: 4),
+                                      Flexible(
+                                        child: FractionallySizedBox(
+                                          heightFactor: ratio,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: isLast
+                                                  ? AppColors.obsidian
+                                                  : null,
+                                              gradient: isLast
+                                                  ? null
+                                                  : AppColors.iridescentGradient,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),

@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/ui_kit/ui_kit.dart';
 import 'services/fl_sync_provider.dart';
 
-/// Layar Privasi & Pembaruan Model (Federated Learning di Perangkat).
-/// Menggunakan bahasa Indonesia yang mudah dipahami pasien tanpa mengurangi
-/// fungsionalitas inti Federated Learning + Differential Privacy skripsi.
+/// Layar Privasi & Pembaruan Model (Federated Learning di Perangkat — Mode Rilis).
 class FlSyncScreen extends ConsumerStatefulWidget {
   const FlSyncScreen({super.key});
 
@@ -87,7 +85,7 @@ class _FlSyncScreenState extends ConsumerState<FlSyncScreen> {
                   Text(
                     state.status.isNotEmpty
                         ? state.status
-                        : 'Data medis Anda tidak pernah meninggalkan ponsel. Hanya pembaruan ringkasan yang dilindungi privasi yang dikirim untuk membantu meningkatkan akurasi bersama.',
+                        : 'Data medis Anda tidak pernah meninggalkan ponsel. Hanya pembaruan ringkasan ber-noise Differential Privacy yang dikirim untuk meningkatkan akurasi model bersama.',
                     style: AppTypography.body(
                       color: Colors.white.withValues(alpha: 0.8),
                     ),
@@ -139,31 +137,18 @@ class _FlSyncScreenState extends ConsumerState<FlSyncScreen> {
                   const SizedBox(height: 6),
                   Text(
                     enough
-                        ? 'Jumlah catatan lokal sudah cukup untuk pelatihan privat di perangkat.'
-                        : 'Butuh minimal $kMinLocalRecords catatan lokal sebelum memperbarui model.',
+                        ? 'Jumlah catatan lokal sudah cukup untuk pelatihan privat di perangkat Anda.'
+                        : 'Butuh minimal $kMinLocalRecords catatan pemeriksaan terkonfirmasi di perangkat sebelum berkontribusi memperbarui model.',
                     style: AppTypography.body(),
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppSecondaryButton(
-                          label: 'Muat Data Contoh',
-                          height: 44,
-                          onPressed:
-                              state.busy ? null : () => notifier.loadDemoData(),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: AppDangerButton(
-                          label: 'Hapus Lokal',
-                          height: 44,
-                          onPressed: state.busy ? null : notifier.clearData,
-                        ),
-                      ),
-                    ],
-                  ),
+                  if (state.records.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    AppDangerButton(
+                      label: 'Hapus Catatan Lokal',
+                      height: 44,
+                      onPressed: state.busy ? null : notifier.clearData,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -182,13 +167,6 @@ class _FlSyncScreenState extends ConsumerState<FlSyncScreen> {
                     Text(
                       'Versi Model: v${state.report!.modelVersion} • Catatan dilatih: ${state.report!.numExamples}',
                       style: AppTypography.body(),
-                    ),
-                    const SizedBox(height: 12),
-                    AppPrimaryButton(
-                      label: 'Gabungkan Pembaruan Global',
-                      height: 46,
-                      isLoading: state.busy,
-                      onPressed: state.busy ? null : notifier.aggregateNow,
                     ),
                   ],
                 ),
